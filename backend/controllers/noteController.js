@@ -1,9 +1,17 @@
-
 import mongoose from "mongoose";
 import Note from "../models/Note.js";
 import Project from "../models/Project.js";
 
 const validId = (id) => mongoose.isValidObjectId(id);
+
+const getAccessibleProject = (projectId, userId) =>
+  Project.findOne({
+    _id: projectId,
+    $or: [
+      { owner: userId },
+      { "collaborators.user": userId },
+    ],
+  });
 
 const createNote = async (req, res, next) => {
   try {
@@ -26,13 +34,12 @@ const createNote = async (req, res, next) => {
       });
     }
 
-    const project = await Project.findOne({
-      _id: projectId,
-      owner: req.user._id,
-    });
+    const project = await getAccessibleProject(projectId, req.user._id);
 
     if (!project) {
-      return res.status(404).json({ message: "Project not found." });
+      return res.status(404).json({
+        message: "Project not found or access denied.",
+      });
     }
 
     const note = await Note.create({
@@ -50,17 +57,39 @@ const createNote = async (req, res, next) => {
 
 const getNotes = async (req, res, next) => {
   try {
-    const filter = { owner: req.user._id };
+    const filter = {};
 
     if (req.query.projectId) {
       if (!validId(req.query.projectId)) {
         return res.status(400).json({ message: "Invalid project ID." });
       }
 
-      filter.project = req.query.projectId;
+      const project = await getAccessibleProject(
+        req.query.projectId,
+        req.user._id
+      );
+
+      if (!project) {
+        return res.status(404).json({
+          message: "Project not found or access denied.",
+        });
+      }
+
+      filter.project = project._id;
+    } else {
+      const projects = await Project.find({
+        $or: [
+          { owner: req.user._id },
+          { "collaborators.user": req.user._id },
+        ],
+      }).select("_id");
+
+      filter.project = { $in: projects.map((project) => project._id) };
     }
 
-    const notes = await Note.find(filter).sort({ updatedAt: -1 });
+    const notes = await Note.find(filter)
+      .populate("owner", "name email")
+      .sort({ updatedAt: -1 });
 
     res.status(200).json({ notes });
   } catch (error) {
@@ -98,15 +127,29 @@ const updateNote = async (req, res, next) => {
 
     if (updates.title) updates.title = updates.title.trim();
 
-    const note = await Note.findOneAndUpdate(
-      { _id: req.params.id, owner: req.user._id },
-      { $set: updates },
-      { new: true, runValidators: true }
-    );
+    const note = await Note.findById(req.params.id);
 
     if (!note) {
       return res.status(404).json({ message: "Note not found." });
     }
+
+    const project = await getAccessibleProject(note.project, req.user._id);
+
+    if (!project) {
+      return res.status(403).json({ message: "Project access denied." });
+    }
+
+    const isAuthor = String(note.owner) === String(req.user._id);
+    const isProjectOwner = String(project.owner) === String(req.user._id);
+
+    if (!isAuthor && !isProjectOwner) {
+      return res.status(403).json({
+        message: "Only the note author or project owner can edit this note.",
+      });
+    }
+
+    Object.assign(note, updates);
+    await note.save();
 
     res.status(200).json({ message: "Note updated.", note });
   } catch (error) {
@@ -120,14 +163,28 @@ const deleteNote = async (req, res, next) => {
       return res.status(400).json({ message: "Invalid note ID." });
     }
 
-    const note = await Note.findOneAndDelete({
-      _id: req.params.id,
-      owner: req.user._id,
-    });
+    const note = await Note.findById(req.params.id);
 
     if (!note) {
       return res.status(404).json({ message: "Note not found." });
     }
+
+    const project = await getAccessibleProject(note.project, req.user._id);
+
+    if (!project) {
+      return res.status(403).json({ message: "Project access denied." });
+    }
+
+    const isAuthor = String(note.owner) === String(req.user._id);
+    const isProjectOwner = String(project.owner) === String(req.user._id);
+
+    if (!isAuthor && !isProjectOwner) {
+      return res.status(403).json({
+        message: "Only the note author or project owner can delete this note.",
+      });
+    }
+
+    await note.deleteOne();
 
     res.status(200).json({ message: "Note deleted." });
   } catch (error) {

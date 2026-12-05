@@ -58,7 +58,7 @@ test("authenticated AI controller requests return an answer", async () => {
   const handler = createAskAI(() => ({
     models: {
       async generateContent({ model, contents }) {
-        assert.equal(model, "gemini-2.5-flash");
+        assert.equal(model, "gemini-3.5-flash-lite");
         assert.equal(contents, "Explain this code");
         return { text: "This code does the requested work." };
       },

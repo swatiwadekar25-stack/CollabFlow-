@@ -7,9 +7,9 @@ frontend/dist/
 backend/.env
 .env
 
-backends/uploads/*
 !backend/uploads/.gitkeep
 
 *.log
 .DS_Store
 
+backend/uploads/*

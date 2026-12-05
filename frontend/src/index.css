@@ -1,0 +1,39 @@
+
+.contribution-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.contribution-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+}
+
+.contribution-row:last-child {
+  border-bottom: 0;
+}
+
+.contribution-row p {
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+
+.contribution-counts {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .contribution-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

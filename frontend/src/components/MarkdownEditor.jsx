@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 const starterText = `# Project Notes
@@ -15,15 +14,39 @@ Describe what this project should accomplish.
 Write your ideas here.
 `;
 
-export default function MarkdownEditor({ initialValue, onSave }) {
+export default function MarkdownEditor({
+  initialValue,
+  initialTitle,
+  onSave,
+  saveLabel = "Save note",
+}) {
   const [content, setContent] = useState(initialValue ?? starterText);
+  const [title, setTitle] = useState(initialTitle ?? "Project Notes");
   const [preview, setPreview] = useState(false);
-  const [title, setTitle] = useState("Project Notes");
   const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  function handleSave() {
-    onSave?.({ title, content });
-    setMessage("Saved in this demo session.");
+  async function handleSave() {
+    if (!title.trim()) {
+      setMessage("Please enter a note title.");
+      return;
+    }
+
+    if (!onSave) {
+      setMessage("Save action is unavailable.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setMessage("");
+      await onSave({ title: title.trim(), content });
+      setMessage("Note saved successfully.");
+    } catch (error) {
+      setMessage(error.message || "Unable to save note.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -36,6 +59,7 @@ export default function MarkdownEditor({ initialValue, onSave }) {
         <button
           className="secondary-button"
           onClick={() => setPreview((value) => !value)}
+          type="button"
         >
           {preview ? "Edit" : "Preview"}
         </button>
@@ -71,8 +95,13 @@ export default function MarkdownEditor({ initialValue, onSave }) {
 
       <div className="editor-footer">
         <span className="muted">{message || "Markdown source editor"}</span>
-        <button className="primary-button" onClick={handleSave}>
-          Save note
+        <button
+          className="primary-button"
+          onClick={handleSave}
+          disabled={saving}
+          type="button"
+        >
+          {saving ? "Saving..." : saveLabel}
         </button>
       </div>
     </section>

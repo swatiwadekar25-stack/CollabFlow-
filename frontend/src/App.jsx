@@ -1,8 +1,6 @@
-
 import { useEffect, useState } from "react";
 import {
   Navigate,
-  Outlet,
   Route,
   Routes,
   useLocation,
@@ -22,27 +20,23 @@ import Files from "./pages/Files.jsx";
 import PublicProject from "./pages/PublicProject.jsx";
 
 import { useAuth } from "./context/AuthContext.jsx";
+import { apiRequest } from "./services/api.js";
 
-const STORAGE_KEY = "collabsphere_demo_projects";
+function normalizeProject(project) {
+  return {
+    ...project,
+    id: project._id || project.id,
+    name: project.title || project.name,
+  };
+}
 
-const initialProjects = [
-  {
-    id: "sample-1",
-    name: "Student Management System",
-    description: "A web application to manage student records and information.",
-    technologies: ["React", "Node.js", "MongoDB"],
-    color: 1,
-  },
-  {
-    id: "sample-2",
-    name: "Developer Portfolio",
-    description: "A personal portfolio to showcase projects and skills.",
-    technologies: ["HTML", "CSS", "JavaScript"],
-    color: 2,
-  },
-];
-
-function WorkspaceLayout({ projects, onCreate, onDelete }) {
+function WorkspaceLayout({
+  projects,
+  onCreate,
+  onDelete,
+  projectsError,
+  projectsLoading,
+}) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
 
@@ -68,10 +62,21 @@ function WorkspaceLayout({ projects, onCreate, onDelete }) {
         </div>
 
         <main className="main-content">
+          {projectsError && (
+            <div className="alert alert-error" role="alert">
+              {projectsError}
+            </div>
+          )}
+
           <Routes>
             <Route
               path="/"
-              element={<Dashboard projects={projects} onDelete={onDelete} />}
+              element={
+                <Dashboard
+                  projects={projects}
+                  onDelete={onDelete}
+                />
+              }
             />
             <Route
               path="/projects"
@@ -80,6 +85,7 @@ function WorkspaceLayout({ projects, onCreate, onDelete }) {
                   projects={projects}
                   onCreate={onCreate}
                   onDelete={onDelete}
+                  loading={projectsLoading}
                 />
               }
             />
@@ -87,8 +93,8 @@ function WorkspaceLayout({ projects, onCreate, onDelete }) {
               path="/projects/:id"
               element={<ProjectDetails projects={projects} />}
             />
-            <Route path="/notes" element={<Notes />} />
-            <Route path="/files" element={<Files />} />
+            <Route path="/notes" element={<Notes projects={projects} />} />
+            <Route path="/files" element={<Files projects={projects} />} />
           </Routes>
         </main>
       </div>
@@ -100,35 +106,93 @@ export default function App() {
   const { user } = useAuth();
   const location = useLocation();
 
-  const [projects, setProjects] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : initialProjects;
-    } catch {
-      return initialProjects;
-    }
-  });
+  const [projects, setProjects] = useState([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [projectsError, setProjectsError] = useState("");
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
-  }, [projects]);
+    let active = true;
 
-  function createProject(data) {
-    const newProject = {
-      ...data,
-      id: crypto.randomUUID(),
-      color: (projects.length % 4) + 1,
+    if (!user) {
+      setProjects([]);
+      setProjectsError("");
+      setProjectsLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    async function loadProjects() {
+      setProjectsLoading(true);
+      setProjectsError("");
+
+      try {
+        const data = await apiRequest("/projects");
+
+        if (active) {
+          setProjects((data.projects || []).map(normalizeProject));
+        }
+      } catch (error) {
+        if (active) {
+          setProjectsError(error.message);
+        }
+      } finally {
+        if (active) {
+          setProjectsLoading(false);
+        }
+      }
+    }
+
+    loadProjects();
+
+    return () => {
+      active = false;
     };
+  }, [user]);
 
-    setProjects((previous) => [newProject, ...previous]);
+  async function createProject(data) {
+    setProjectsError("");
+
+    try {
+      const response = await apiRequest("/projects", {
+        method: "POST",
+        body: JSON.stringify({
+          title: data.name,
+          description: data.description,
+          technologies: data.technologies,
+        }),
+      });
+
+      const newProject = normalizeProject(response.project);
+      setProjects((previous) => [newProject, ...previous]);
+
+      return newProject;
+    } catch (error) {
+      setProjectsError(error.message);
+      throw error;
+    }
   }
 
-  function deleteProject(id) {
+  async function deleteProject(id) {
     const project = projects.find((item) => item.id === id);
     if (!project) return;
 
-    if (window.confirm(`Delete "${project.name}" from this demo?`)) {
-      setProjects((previous) => previous.filter((item) => item.id !== id));
+    if (!window.confirm(`Delete "${project.name}" permanently?`)) {
+      return;
+    }
+
+    setProjectsError("");
+
+    try {
+      await apiRequest(`/projects/${id}`, {
+        method: "DELETE",
+      });
+
+      setProjects((previous) =>
+        previous.filter((item) => item.id !== id)
+      );
+    } catch (error) {
+      setProjectsError(error.message);
     }
   }
 
@@ -145,7 +209,7 @@ export default function App() {
         element={user ? <Navigate to="/" replace /> : <Register />}
       />
 
-      <Route path="/public/:id" element={<PublicProject projects={projects} />} />
+      <Route path="/share/:token" element={<PublicProject />} />
 
       <Route element={<ProtectedRoute />}>
         <Route
@@ -158,6 +222,8 @@ export default function App() {
                 projects={projects}
                 onCreate={createProject}
                 onDelete={deleteProject}
+                projectsError={projectsError}
+                projectsLoading={projectsLoading}
               />
             )
           }

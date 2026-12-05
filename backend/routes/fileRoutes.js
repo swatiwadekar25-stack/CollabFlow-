@@ -6,6 +6,7 @@ import {
   createFile,
   getFiles,
   downloadFile,
+  previewFile,
   deleteFile,
 } from "../controllers/fileController.js";
 
@@ -18,6 +19,7 @@ router.route("/")
   .get(getFiles);
 
 router.get("/:id/download", downloadFile);
+router.get("/:id/preview", previewFile);
 router.delete("/:id", deleteFile);
 
 export default router;

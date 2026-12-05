@@ -1,36 +1,49 @@
-
 import { useState } from "react";
 import ProjectCard from "../components/ProjectCard.jsx";
 
-export default function Projects({ projects, onCreate, onDelete }) {
+export default function Projects({
+  projects,
+  onCreate,
+  onDelete,
+  loading = false,
+}) {
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [technologies, setTechnologies] = useState("React, Node.js, MongoDB");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    setError("");
 
     if (!name.trim() || !description.trim()) {
       setError("Project name and description are required.");
       return;
     }
 
-    onCreate({
-      name: name.trim(),
-      description: description.trim(),
-      technologies: technologies
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean),
-    });
+    setSaving(true);
 
-    setName("");
-    setDescription("");
-    setTechnologies("");
-    setError("");
-    setShowForm(false);
+    try {
+      await onCreate({
+        name: name.trim(),
+        description: description.trim(),
+        technologies: technologies
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean),
+      });
+
+      setName("");
+      setDescription("");
+      setTechnologies("React, Node.js, MongoDB");
+      setShowForm(false);
+    } catch (requestError) {
+      setError(requestError.message || "Unable to create project.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -84,13 +97,17 @@ export default function Projects({ projects, onCreate, onDelete }) {
             placeholder="React, Express, MongoDB"
           />
 
-          <button className="primary-button" type="submit">
-            Create project
+          <button className="primary-button" type="submit" disabled={saving}>
+            {saving ? "Creating..." : "Create project"}
           </button>
         </form>
       )}
 
-      {projects.length ? (
+      {loading ? (
+        <div className="empty-state">
+          <p>Loading your projects...</p>
+        </div>
+      ) : projects.length ? (
         <div className="project-grid">
           {projects.map((project) => (
             <ProjectCard

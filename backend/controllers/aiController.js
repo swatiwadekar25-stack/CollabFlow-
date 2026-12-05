@@ -28,16 +28,19 @@ const createAskAI = (createClient = () => new GoogleGenAI({
     const ai = createClient();
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       contents: prompt.trim(),
     });
 
     res.status(200).json({
       answer: response.text || "The AI did not return any text.",
     });
-  } catch (error) {
-    // SDK errors can contain request details; keep credentials out of logs.
-    console.error("Gemini request failed.");
+   } catch (error) {
+    console.error("Gemini Improve request failed:", {
+      message: error.message,
+      status: error.status,
+      code: error.code,
+    });
 
     res.status(502).json({
       message: "The AI assistant could not process your request.",
