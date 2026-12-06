@@ -54,50 +54,72 @@ export default function ShareProject({ projectId }) {
   }
 
   return (
-    <section className="panel">
-      <div className="editor-heading">
+    <section className="panel public-share-panel">
+      <div className="collab-heading">
+        <div className="share-icon">↗</div>
         <div>
           <h2>Public project link</h2>
-          <p className="muted">
-            Anyone with this link can view the shared project.
-          </p>
+          <p>Share your work with anyone, anywhere.</p>
         </div>
+        <span className="share-status">
+          <span className="share-status-dot" />
+          {shareUrl ? "Active" : "Not shared"}
+        </span>
       </div>
 
-      {shareUrl ? (
-        <>
-          <input
-            aria-label="Public share link"
-            readOnly
-            value={shareUrl}
-            onFocus={(event) => event.target.select()}
-          />
-          <div className="resource-links">
-            <button type="button" className="primary-button" onClick={copyLink}>
-              Copy link
-            </button>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={revokeLink}
-              disabled={loading}
-            >
-              Revoke link
-            </button>
-          </div>
-        </>
-      ) : (
-        <button
-          type="button"
-          className="primary-button"
-          onClick={generateLink}
-          disabled={loading}
-        >
-          {loading ? "Please wait..." : "Generate public link"}
-        </button>
-      )}
+      <div className="share-content">
+        <div className="share-info">
+          <strong>Make your project accessible</strong>
+          <p>
+            Anyone with the public link can view your shared project.
+            You can revoke access whenever you want.
+          </p>
+        </div>
 
-      {message && <p className="muted" role="status">{message}</p>}
+        {shareUrl ? (
+          <div className="share-link-area">
+            <label htmlFor="public-share-link">Your public link</label>
+            <input
+              id="public-share-link"
+              className="share-link-input"
+              aria-label="Public share link"
+              readOnly
+              value={shareUrl}
+              onFocus={(event) => event.target.select()}
+            />
+            <div className="share-actions">
+              <button
+                type="button"
+                className="primary-button"
+                onClick={copyLink}
+              >
+                Copy link
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={revokeLink}
+                disabled={loading}
+              >
+                {loading ? "Please wait..." : "Revoke access"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="primary-button generate-share-button"
+            onClick={generateLink}
+            disabled={loading}
+          >
+            {loading ? "Please wait..." : "↗  Generate public link"}
+          </button>
+        )}
+      </div>
+
+      {message && (
+        <p className="collab-status" role="status">{message}</p>
+      )}
     </section>
   );
 }

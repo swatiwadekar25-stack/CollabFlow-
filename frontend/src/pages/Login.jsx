@@ -23,7 +23,7 @@ export default function Login() {
     setError("");
     try {
       await login(email.trim(), password);
-      navigate("/");
+      navigate("/dashboard");
     } catch (requestError) {
       setError(requestError.message);
     } finally {

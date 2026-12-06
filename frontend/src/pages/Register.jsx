@@ -29,7 +29,7 @@ export default function Register() {
     setError("");
     try {
       await register(name.trim(), email.trim(), password);
-      navigate("/");
+      navigate("/dashboard");
     } catch (requestError) {
       setError(requestError.message);
     } finally {

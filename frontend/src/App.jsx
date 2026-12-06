@@ -18,6 +18,7 @@ import ProjectDetails from "./pages/ProjectDetails.jsx";
 import Notes from "./pages/Notes.jsx";
 import Files from "./pages/Files.jsx";
 import PublicProject from "./pages/PublicProject.jsx";
+import Home from "./pages/Home.jsx";
 
 import { useAuth } from "./context/AuthContext.jsx";
 import { apiRequest } from "./services/api.js";
@@ -70,7 +71,7 @@ function WorkspaceLayout({
 
           <Routes>
             <Route
-              path="/"
+              path="/dashboard"
               element={
                 <Dashboard
                   projects={projects}
@@ -200,13 +201,14 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/" element={user ? <Navigate to="/dashboard" replace /> : <Home />} />
       <Route
         path="/login"
-        element={user ? <Navigate to="/" replace /> : <Login />}
+        element={user ? <Navigate to="/dashboard" replace /> : <Login />}
       />
       <Route
         path="/register"
-        element={user ? <Navigate to="/" replace /> : <Register />}
+        element={user ? <Navigate to="/dashboard" replace /> : <Register />}
       />
 
       <Route path="/share/:token" element={<PublicProject />} />
@@ -216,7 +218,7 @@ export default function App() {
           path="/*"
           element={
             isAuthPage ? (
-              <Navigate to="/" replace />
+              <Navigate to="/dashboard" replace />
             ) : (
               <WorkspaceLayout
                 projects={projects}

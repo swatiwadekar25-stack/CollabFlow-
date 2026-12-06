@@ -13,7 +13,6 @@ export default function CollaboratorManager({
 
   async function addCollaborator(event) {
     event.preventDefault();
-
     if (!email.trim()) return;
 
     try {
@@ -60,26 +59,28 @@ export default function CollaboratorManager({
   }
 
   return (
-    <section className="panel">
-      <div className="editor-heading">
+    <section className="panel collaboration-panel">
+      <div className="collab-heading">
+        <div className="collab-icon">♧</div>
         <div>
           <h2>Project collaborators</h2>
-          <p className="muted">
-            Work together with other registered CollabSphere members.
-          </p>
+          <p>Build together. Share ideas and work as a team.</p>
         </div>
+        <span className="collab-count">
+          {collaborators.length} {collaborators.length === 1 ? "member" : "members"}
+        </span>
       </div>
 
       {isOwner && (
-        <form onSubmit={addCollaborator}>
-          <label htmlFor="collaborator-email">Member email</label>
-          <div className="resource-links">
+        <form className="collaborator-form" onSubmit={addCollaborator}>
+          <label htmlFor="collaborator-email">Invite a team member</label>
+          <div className="collaborator-form-row">
             <input
               id="collaborator-email"
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="member@example.com"
+              placeholder="Enter member's email address"
               required
             />
             <button
@@ -87,25 +88,34 @@ export default function CollaboratorManager({
               className="primary-button"
               disabled={loading}
             >
-              {loading ? "Please wait..." : "Add member"}
+              {loading ? "Please wait..." : "+ Add member"}
             </button>
           </div>
+          <span className="collab-hint">
+            Invite registered CollabSphere members using their email address.
+          </span>
         </form>
       )}
 
-      {collaborators.length ? (
-        <div className="collaborator-list">
-          {collaborators.map((member) => (
-            <div className="resource-links" key={member.user || member.email}>
-              <div>
+      <div className="collaborator-list">
+        {collaborators.length ? (
+          collaborators.map((member) => (
+            <div
+              className="collaborator-member"
+              key={member.user || member.email}
+            >
+              <div className="member-avatar">
+                {(member.name || member.email || "M").charAt(0).toUpperCase()}
+              </div>
+              <div className="member-details">
                 <strong>{member.name}</strong>
-                <p className="muted">{member.email}</p>
+                <span>{member.email}</span>
               </div>
 
               {isOwner && member.user && (
                 <button
                   type="button"
-                  className="secondary-button"
+                  className="secondary-button member-remove"
                   disabled={loading}
                   onClick={() => removeCollaborator(member.user)}
                 >
@@ -113,13 +123,19 @@ export default function CollaboratorManager({
                 </button>
               )}
             </div>
-          ))}
-        </div>
-      ) : (
-        <p className="muted">No collaborators have been added yet.</p>
-      )}
+          ))
+        ) : (
+          <div className="collab-empty">
+            <span className="collab-empty-icon">＋</span>
+            <strong>Your team starts here</strong>
+            <p>No collaborators yet. Invite someone to work on this project.</p>
+          </div>
+        )}
+      </div>
 
-      {message && <p className="muted" role="status">{message}</p>}
+      {message && (
+        <p className="collab-status" role="status">{message}</p>
+      )}
     </section>
   );
 }

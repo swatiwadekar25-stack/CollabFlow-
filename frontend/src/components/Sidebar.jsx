@@ -2,7 +2,7 @@
 import { NavLink } from "react-router-dom";
 
 const links = [
-  { to: "/", label: "Overview", icon: "▦", end: true },
+  { to: "/dashboard", label: "Overview", icon: "▦", end: true },
   { to: "/projects", label: "My Projects", icon: "▣" },
   { to: "/notes", label: "Markdown Notes", icon: "▤" },
   { to: "/files", label: "Files & Code", icon: "⌘" },

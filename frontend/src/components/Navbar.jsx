@@ -1,9 +1,11 @@
 import {useState } from "react";
 import {Link , useNavigate} from "react-router-dom";
 import {useAuth} from "../context/AuthContext.jsx";
+import {useTheme} from "../context/ThemeContext.jsx";
 
 export default function Navbar({onMenuClick}){
     const {user , logout} =useAuth();
+    const {theme, toggleTheme} = useTheme();
     const [menuOpen , setMenuOpen] = useState(false);
     const navigate = useNavigate();
 
@@ -20,12 +22,21 @@ export default function Navbar({onMenuClick}){
                 ☰
         </button>
 
-        <Link className="brand" to="/">
+        <Link className="brand" to="/dashboard">
         <span className="brand-mark">C</span>
         <span>Collab</span><span className="brand-accent">Sphere</span>
         </Link>
 
         <div className="topbar-right">
+            <button
+              className="theme-toggle workspace-theme-toggle"
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            >
+              {theme === "dark" ? "☀" : "☾"}
+            </button>
             <span className="environment-label">DEMO WORKSPACE</span>
 
         <button
