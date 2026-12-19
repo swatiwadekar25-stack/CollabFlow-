@@ -1,5 +1,17 @@
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+const API_BASE_URL = (
+  configuredApiUrl || (import.meta.env.DEV ? "http://localhost:5000/api" : "")
+).replace(/\/+$/, "");
+
+function getApiUrl(path) {
+  if (!API_BASE_URL) {
+    throw new Error(
+      "The backend URL is not configured. Set VITE_API_URL to your deployed backend URL ending in /api."
+    );
+  }
+
+  return `${API_BASE_URL}${path}`;
+}
 
 function getAuthToken() {
   try {
@@ -33,14 +45,14 @@ export async function apiRequest(path, options = {}) {
   let response;
 
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(getApiUrl(path), {
       ...options,
       headers,
     });
   } catch (error) {
     if (error instanceof TypeError) {
       throw new Error(
-        `Cannot reach the backend at ${API_BASE_URL}. Check the server and CORS settings.`
+        `Cannot reach the backend at ${API_BASE_URL}. Check the server URL and CORS settings.`
       );
     }
     throw error;
@@ -61,7 +73,7 @@ export async function apiDownload(path) {
   let response;
 
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(getApiUrl(path), {
       headers: token
         ? { Authorization: `Bearer ${token}` }
         : {},
