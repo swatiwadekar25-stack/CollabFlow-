@@ -24,6 +24,16 @@ after(
 
 const baseUrl = () => `http://127.0.0.1:${server.address().port}`;
 
+test("GET / returns the API status without accessing the database", async () => {
+  const response = await fetch(baseUrl());
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    message: "CollabSphere API is running",
+    status: "OK",
+  });
+});
+
 async function preflight(path, origin) {
   return fetch(`${baseUrl()}${path}`, {
     method: "OPTIONS",

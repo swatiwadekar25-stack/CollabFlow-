@@ -85,6 +85,13 @@ app.use(
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
+app.get("/", (req, res) => {
+  res.status(200).json({
+    message: "CollabSphere API is running",
+    status: "OK",
+  });
+});
+
 // 2. Health check
 app.get("/api/health", (req, res) => {
   const databaseConnected = mongoose.connection.readyState === 1;
