@@ -6,6 +6,12 @@ const notFound = (req, res, next) => {
 };
 
 const errorHandler = (err, req, res, next) => {
+  if (err.code === "CORS_ORIGIN_DENIED") {
+    return res.status(403).json({
+      message: "Origin is not allowed by CORS.",
+    });
+  }
+
   console.error(err);
 
   if (res.headersSent) {

@@ -31,27 +31,54 @@ const localOrigins = [
   "http://localhost:5501",
 ];
 
+const productionOrigins = [
+  "https://coll-flow-ib77.vercel.app",
+];
+
+function normalizeOrigin(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return null;
+    }
+
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
 const allowedOrigins = new Set([
   ...localOrigins,
+  ...productionOrigins,
   ...(process.env.CLIENT_URL || "")
     .split(",")
     .map((origin) => origin.trim())
+    .map(normalizeOrigin)
     .filter(Boolean),
 ]);
 
-// 1. Middleware - CORS configuration
+// CORS must run before database and auth middleware so preflight requests
+// can finish without opening a database connection or requiring a token.
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.has(origin)) {
+      if (!origin || allowedOrigins.has(normalizeOrigin(origin))) {
         return callback(null, true);
       }
 
-      return callback(new Error("Origin is not allowed by CORS."));
+      console.warn("CORS origin rejected", {
+        origin: typeof origin === "string" ? origin.slice(0, 255) : "invalid",
+      });
+
+      const error = new Error("Origin is not allowed by CORS.");
+      error.code = "CORS_ORIGIN_DENIED";
+      return callback(error);
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
+    optionsSuccessStatus: 204,
   })
 );
 
