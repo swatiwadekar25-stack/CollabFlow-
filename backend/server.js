@@ -32,7 +32,8 @@ const localOrigins = [
 ];
 
 const productionOrigins = [
-  "https://coll-flow-ib77.vercel.app",
+  "https://collab-flow-ib77.vercel.app",
+  "https://collab-flow-chi.vercel.app",
 ];
 
 function normalizeOrigin(value) {
